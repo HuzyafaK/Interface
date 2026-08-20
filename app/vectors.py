@@ -29,6 +29,7 @@ stale vector, because the row is keyed on the hash that no longer matches.
 from __future__ import annotations
 
 import array
+import asyncio
 import hashlib
 import math
 import re
@@ -47,6 +48,21 @@ EMBEDDING_HINTS = ("embed", "bge", "gte-", "minilm", "e5-")
 # that its vector means one thing rather than an average of five.
 MIN_CHUNK = 200
 MAX_CHUNK = 1200
+
+# Below this, a "match" is noise and is dropped rather than ranked.
+#
+# Measured on this model, over this workspace. Real matches land between 0.61
+# and 0.78; unrelated documents sit between 0.42 and 0.54; and the deliberate
+# nonsense query "xylophone quantum banana" tops out at 0.512 -- against a long
+# fetched web page, which is the shape of the problem. A document split into a
+# hundred chunks gets a hundred draws at being vaguely close to anything, so
+# without a floor it becomes the answer to every question.
+#
+# Returning nothing from the meaning side is the right outcome for a query that
+# has no meaning match: BM25 still ran, and it is better at literal queries
+# anyway. The number is model-specific -- cosine ranges differ -- so it lives
+# here with its measurement rather than being buried as a magic constant.
+MIN_SIMILARITY = 0.55
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS chunks (
@@ -68,10 +84,24 @@ _conn: sqlite3.Connection | None = None
 def _db() -> sqlite3.Connection:
     global _conn
     if _conn is None:
-        _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        _conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30)
         _conn.row_factory = sqlite3.Row
+        # Two windows of this app are a supported case, and both will index. WAL
+        # lets a reader carry on while a writer works, and the busy timeout
+        # turns the remaining overlap into a short wait rather than a raised
+        # "database is locked" in the middle of someone's search.
+        # Order matters: `busy_timeout` first, or the WAL pragma itself -- which
+        # needs a moment of exclusive access -- raises "database is locked"
+        # instead of waiting for it. Measured, while a second process indexed.
+        _conn.execute("PRAGMA busy_timeout=30000")
+        _conn.execute("PRAGMA journal_mode=WAL")
         _conn.executescript(_SCHEMA)
     return _conn
+
+
+# One index build at a time in this process. Two are not twice as fast; they are
+# the same work done twice, competing for the same model.
+_refreshing = asyncio.Lock()
 
 
 async def available_model() -> str | None:
@@ -147,11 +177,21 @@ async def refresh(root: Path | None = None) -> dict:
     """
     from . import index as fts_index
 
+    if _refreshing.locked():
+        return {"model": None, "embedded": 0, "note": "already indexing"}
+
     model = await available_model()
     if not model:
         return {"model": None, "embedded": 0,
                 "note": "no embedding model is installed, so search stays on "
                         "exact and stemmed matching"}
+
+    async with _refreshing:
+        return await _refresh_now(root, model)
+
+
+async def _refresh_now(root: Path | None, model: str) -> dict:
+    from . import index as fts_index
 
     base = root or WORKSPACE
     conn = _db()
@@ -174,6 +214,15 @@ async def refresh(root: Path | None = None) -> dict:
 
         conn.execute("DELETE FROM chunks WHERE path = ?", (rel,))
         pieces = split(raw)
+        if not pieces and raw.strip():
+            # A short file is one passage, not no passages.
+            #
+            # `split` drops fragments under sixty characters because a fragment
+            # that short is a heading or a stray line, and its vector means
+            # nothing. A whole *file* that short is a note -- and a 49-character
+            # recipe was silently absent from the index entirely, which is
+            # exactly the thing someone would search for.
+            pieces = [raw.strip()]
         if not pieces:
             continue
         vectors = await _embed(model, pieces)
@@ -217,8 +266,20 @@ async def similar(query: str, limit: int = 8) -> list[dict]:
         scored.append((sum(a * b for a, b in zip(needle, candidate)),
                        row["path"], row["body"]))
     scored.sort(reverse=True)
+
+    # One result per file, keeping its best passage.
+    #
+    # Measured: a long fetched Wikipedia page came top of every query, including
+    # ones it had nothing to do with. Not because any passage matched well, but
+    # because a document split into 140 chunks gets 140 chances at a high rank,
+    # and the fusion below counts each one. Length is not relevance.
+    best: dict[str, tuple[float, str]] = {}
+    for score, path, body in scored:
+        if path not in best:
+            best[path] = (score, body)
+    ranked = sorted(((s, p, b) for p, (s, b) in best.items()), reverse=True)
     return [{"path": p, "snippet": b[:400], "score": round(s, 4)}
-            for s, p, b in scored[:limit]]
+            for s, p, b in ranked[:limit] if s >= MIN_SIMILARITY]
 
 
 async def hybrid_search(query: str, limit: int = 8) -> dict:

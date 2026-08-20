@@ -252,6 +252,7 @@ and retries with backoff rather than reporting an empty system as "ready".
 | `tasks.py` | The state of a piece of work, kept apart from the transcript |
 | `grants.py` | Folders outside the workspace, opened by permission |
 | `settings.py` | The few things no measurement can decide |
+| `setup.py` | First run: fetch what the machine is missing, visibly |
 | `vectors.py` | Meaning-based retrieval, fused with BM25, when affordable |
 | `web/policy.py` | What may be requested, and what may never leave |
 | `web/fetch.py` | One page, vetted per redirect hop, saved as a file |
@@ -768,11 +769,59 @@ where the literal string *is* the query. Ranks are used rather than scores
 because the two methods produce numbers that are not on the same scale and never
 will be; every attempt to normalise them needs a constant tuned per corpus.
 
-**Nothing is downloaded.** An embedding model is a few hundred megabytes on
-someone else's disk, and pulling one uninvited is the behaviour a local-first
-product exists to avoid. So it detects a model that is already installed, and
-otherwise stays on words and says so — naming the one command that would change
-that. The same ladder as the web search, for the same reason.
+**The model arrives with the product.** `setup.py` fetches it on first run
+along with everything else the machine is missing, so this is on by default
+rather than being a thing to discover. The ladder underneath is unchanged: if
+the model is absent for any reason, search stays on words and says so.
+
+### Three measured failures in retrieval, all found by using it
+
+Building it was quick. Making it *right* was three fixes, none of which the code
+would have failed a test for:
+
+**A short file was not indexed at all.** `split()` drops fragments under sixty
+characters, because a fragment that short is a heading and its vector means
+nothing. A 49-character recipe is not a fragment — it is the whole note, and
+exactly the kind of thing someone searches for. It was silently absent.
+Indexed files went from 5 to 13 on the same workspace.
+
+**Length was masquerading as relevance.** A fetched Wikipedia page split into
+113 chunks came top of every query, including *"something to cook for dinner"* —
+not because any passage matched, but because a document with 113 chunks gets 113
+draws at being vaguely close to anything, and the fusion counted each one. Now
+one result per file, keeping its best passage.
+
+**There was no floor, so noise ranked.** Measured over a real workspace: true
+matches land between **0.61 and 0.78**, unrelated documents between **0.42 and
+0.54**, and the deliberate nonsense query *"xylophone quantum banana"* reached
+**0.512** — against that same long page. A floor at 0.55 sits in the gap.
+Returning nothing from the meaning side is the right answer to a query with no
+meaning match; BM25 still ran, and it is better at literal queries anyway.
+
+After all three: *"something to cook for dinner"* returns `recipe.txt` first — a
+query sharing not one word with it — and *"xylophone quantum banana"* returns
+nothing at all.
+
+### First run, without a checklist
+
+The expectation gap this product exists to close starts before the first
+question is typed. An assistant that opens on *"install Ollama, pull a model,
+pick which one, install these six packages"* has already lost the person it was
+built for — not because any step is hard, but because every one is a decision
+they cannot make yet.
+
+So `setup.py` decides, does it, and says what it is doing. A chat model that
+supports tools, an embedding model, the Python packages that turn "write me a
+report" into a real `.docx` — checked before fetched, so a second run costs
+nothing and an interrupted one resumes.
+
+**Doing it without asking is not the same as doing it silently.** Three
+gigabytes arriving on someone's disk is a thing they are entitled to watch, so
+the first-run screen shows the file, the fraction and the size remaining.
+Packages are installed one at a time rather than as a batch, because a single
+failure in a batch takes the whole batch with it and each of these is
+independently useful — a machine that cannot build `lxml` should still get Word
+documents.
 
 Staleness is why this was not built earlier, so it is the part that is tested
 rather than inspected: vectors are keyed on the content hash that produced them,

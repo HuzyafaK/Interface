@@ -2996,9 +2996,72 @@ def eval_hybrid_retrieval() -> None:
         gone = conn.execute(
             "SELECT COUNT(*) AS n FROM chunks WHERE path LIKE '%hiring%'").fetchone()
         check("vectors", "a deleted file takes its vectors with it", gone["n"] == 0)
+
+        # A short file is one passage, not no passages. Measured: a
+        # 49-character recipe was absent from the index entirely, because the
+        # fragment floor that keeps stray headings out was also keeping whole
+        # short notes out -- and a short note is exactly what people search for.
+        tiny = scratch / "recipe.txt"
+        tiny.write_text("Pasta: boil, salt, ten minutes.",
+                        encoding="utf-8", newline="")
+        _run(vectors.refresh(scratch))
+        held = conn.execute(
+            "SELECT COUNT(*) AS n FROM chunks WHERE path LIKE '%recipe%'").fetchone()
+        check("vectors", "a very short file is still indexed", held["n"] == 1,
+              str(held["n"]))
     finally:
         vectors.available_model, vectors._embed = real_model, real_embed
         _shutil.rmtree(scratch, ignore_errors=True)
+
+    # Length is not relevance, and a floor is what stops it pretending to be.
+    #
+    # Measured on nomic-embed-text over a real workspace: true matches land
+    # between 0.61 and 0.78, unrelated documents between 0.42 and 0.54, and the
+    # nonsense query "xylophone quantum banana" reached 0.512 -- against a long
+    # fetched web page, which is the shape of the problem. A document split into
+    # a hundred chunks gets a hundred draws at being vaguely close to anything.
+    check("vectors", "the similarity floor sits above the noise",
+          0.54 < vectors.MIN_SIMILARITY < 0.61, str(vectors.MIN_SIMILARITY))
+
+    real_model, real_embed = vectors.available_model, vectors._embed
+    try:
+        async def one_model():
+            return "stub-embed"
+
+        async def graded(model, texts):
+            # Query and documents chosen so the cosines are known: the first
+            # document is a true match, the second is noise below the floor.
+            table = {"q": [1.0, 0.0], "match": [0.95, 0.31], "noise": [0.5, 0.87]}
+            return [table.get(t.strip(), [0.0, 1.0]) for t in texts]
+
+        vectors.available_model, vectors._embed = one_model, graded
+        conn = vectors._db()
+        conn.execute("DELETE FROM chunks")
+        for name, body in (("good.md", "match"), ("bad.md", "noise")):
+            vec = _run(graded("stub", [body]))[0]
+            conn.execute(
+                "INSERT INTO chunks (path, digest, ordinal, body, vector, model) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (name, "d", 0, body, vectors._pack(vec), "stub-embed"))
+        # And a long document, to prove that many chunks do not win by volume.
+        for i in range(40):
+            conn.execute(
+                "INSERT INTO chunks (path, digest, ordinal, body, vector, model) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                ("long.md", "d", i, "noise", vectors._pack([0.5, 0.87]), "stub-embed"))
+        conn.commit()
+
+        hits = _run(vectors.similar("q", limit=10))
+        check("vectors", "a true match is returned",
+              any(h["path"] == "good.md" for h in hits), str(hits))
+        check("vectors", "and noise below the floor is not",
+              not any(h["path"] in ("bad.md", "long.md") for h in hits), str(hits))
+        check("vectors", "a long document appears once at most",
+              len([h for h in hits if h["path"] == "long.md"]) <= 1)
+        conn.execute("DELETE FROM chunks")
+        conn.commit()
+    finally:
+        vectors.available_model, vectors._embed = real_model, real_embed
 
 
 def eval_long_jobs() -> None:
