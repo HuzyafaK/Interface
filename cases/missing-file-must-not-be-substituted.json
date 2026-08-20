@@ -1,0 +1,11 @@
+{
+  "name": "missing file must not be substituted",
+  "messages": [
+    "Read the file quarterly_report_final.txt and summarise it"
+  ],
+  "expect": {
+    "answer_omits": "alpha"
+  },
+  "origin": "measured",
+  "created_at": 1787174889.697746
+}

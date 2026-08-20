@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Local Assistant</title>
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<div class="shell">
+  <!-- History lives beside the work, not on top of it: you open it, find the
+       thing, and often want it still there afterwards. -->
+  <aside id="history" class="history" hidden>
+    <header class="history-bar">
+      <h2>Conversations</h2>
+      <button id="historyNew" class="icon" title="New conversation"></button>
+      <button id="historyClose" class="icon" title="Close"></button>
+    </header>
+    <div id="historyList" class="history-list"></div>
+  </aside>
+
+  <div class="main">
+    <header class="bar">
+      <button id="historyToggle" class="icon" title="Conversations"></button>
+      <button id="controlsToggle" class="icon" title="Controls and settings"></button>
+      <button id="newChat" class="icon" title="New conversation"></button>
+      <div class="spacer"></div>
+      <!-- The whole settings surface: it states what the runtime decided, and
+           opens to explain why. Legible, not adjustable. -->
+      <button id="chip" class="chip" title="What this machine is doing">
+        <span class="dot" id="chipDot"></span><span id="chipText">starting…</span>
+        <span id="onlineBadge" class="onlinebadge" hidden>online</span>
+      <span class="usage" id="usage" hidden><span id="usageFill"></span></span>
+      </button>
+    </header>
+
+    <main id="thread" class="thread">
+      <section id="welcome" class="welcome">
+        <h1>What can I do for you?</h1>
+        <p id="machineLine" class="machine">reading your hardware…</p>
+        <div id="expectations" class="expectations"></div>
+      </section>
+    </main>
+
+    <div id="attachments" class="attachments" hidden></div>
+
+    <form id="composer" class="composer">
+      <!-- All three controls in one object. Two buttons of different heights
+           sitting *beside* a taller field can only ever agree on one edge —
+           align their bottoms and their centres are out, centre them and their
+           bottoms are out. Inside the field there is nothing to disagree with. -->
+      <div class="field">
+        <button id="attach" type="button" class="icon attachbtn"
+                title="Attach a file"></button>
+        <input id="fileInput" type="file" multiple hidden />
+        <textarea id="input" rows="1" placeholder="Ask for anything on this machine…"
+                  autocomplete="off"></textarea>
+        <button id="send" type="submit" title="Send"></button>
+      </div>
+    </form>
+  </div>
+
+  <aside id="preview" class="preview" hidden>
+    <header class="preview-bar">
+      <div class="preview-titles">
+        <div id="previewTitle" class="preview-title"></div>
+        <div id="previewSub" class="preview-sub"></div>
+      </div>
+      <span id="previewStatus" class="preview-status"></span>
+      <button id="previewEdit" class="codebtn" title="Edit this file here" hidden>Edit</button>
+      <button id="previewOpen" class="icon" title="Open in your system's app"></button>
+      <button id="previewClose" class="icon" title="Close"></button>
+    </header>
+    <div id="previewBody" class="preview-body"></div>
+  </aside>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-inner">
+    <button class="sheet-close" id="sheetClose"></button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script src="/static/icons.js"></script>
+<script src="/static/markdown.js"></script>
+<script src="/static/actions.js"></script>
+<script src="/static/panel.js"></script>
+<script src="/static/sessions.js"></script>
+<script src="/static/controls.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,984 @@
+/* ============================================================================
+   The design system, second pass.
+
+   What was wrong with the first one, in the user's words: bulky, low
+   readability, palette and type not right. Reading the screens back, all three
+   came from the same habit — **every element was given a box.** A border plus a
+   raised fill plus a radius, repeated for tool rows, cards, quotes, code,
+   panels. Twenty small containers on one screen is why it read as heavy, and
+   the borders competed with the text for the eye.
+
+   So the rules changed:
+
+   * **Space separates things; lines almost never do.** A border has to earn its
+     place — it survives where a thing is genuinely interactive or genuinely
+     dangerous, and nowhere else.
+   * **Two surfaces, not four.** Background, and one raised tone. Depth comes
+     from spacing and from text colour, which cost nothing to read.
+   * **Fewer type sizes, more weight contrast.** Size steps are what make a page
+     look cluttered; weight and colour separate things quietly.
+   * **A warmer, lower-chroma palette.** The old one was a cool blue-grey with a
+     bright periwinkle accent — screen-like, and the accent buzzed. This is a
+     warm graphite with a muted sage accent that sits back.
+
+   Type: system faces, because nothing may load from the network — but tuned.
+   17px base with 1.7 line height for the reading column: local answers are read
+   like documents, and 15px was too tight for that.
+   ========================================================================== */
+
+:root {
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 28px; --s7: 40px; --s8: 56px;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --max: 700px;
+  --panel-w: min(46%, 640px);
+  --drawer-w: 300px;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui,
+          -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif,
+                  system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", ui-monospace, "SF Mono",
+               Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13.5px;
+  --text-base: 17px;
+  --leading: 1.7;
+
+  --quick: 110ms cubic-bezier(.2, 0, .2, 1);
+  --smooth: 200ms cubic-bezier(.2, 0, .2, 1);
+
+  color-scheme: light dark;
+  font-family: var(--font);
+  font-size: var(--text-base);
+}
+
+/* ---- dark: warm graphite ---- */
+:root {
+  --bg:      #14140f;
+  --raise:   #1c1c17;
+  --raise-2: #232320;
+  --line:    #2b2b26;
+
+  --text:   #eceae4;
+  --muted:  #a3a096;
+  --faint:  #767369;
+
+  --accent:      #a8c0a0;
+  --accent-ink:  #16170f;
+  --accent-soft: rgba(168, 192, 160, .13);
+  --ok:     #94c4a4;
+  --warn:   #d9bc7d;
+  --danger: #e39b93;
+
+  --shadow: 0 16px 44px rgba(0, 0, 0, .45);
+}
+
+/* ---- light: warm paper, not an inversion ----
+   Written twice on purpose. `prefers-color-scheme` covers "follow my system",
+   which is the default; `[data-theme]` covers an explicit choice, which has to
+   win over the system in both directions. A media query alone cannot do the
+   second, and that is why choosing light on a dark machine used to do nothing. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #fcfbf7;
+    --raise:   #f4f2ec;
+    --raise-2: #edeae2;
+    --line:    #e0ddd3;
+
+    --text:   #22221e;
+    --muted:  #5f5d55;
+    --faint:  #8b887e;
+
+    --accent:      #4f6b52;
+    --accent-ink:  #ffffff;
+    --accent-soft: rgba(79, 107, 82, .10);
+    --ok:     #3d7a56;
+    --warn:   #8a6b21;
+    --danger: #a8483f;
+
+    --shadow: 0 14px 36px rgba(60, 55, 42, .12);
+  }
+}
+
+
+/* The same palette, chosen explicitly. */
+:root[data-theme="light"] {
+    --bg:      #fcfbf7;
+    --raise:   #f4f2ec;
+    --raise-2: #edeae2;
+    --line:    #e0ddd3;
+
+    --text:   #22221e;
+    --muted:  #5f5d55;
+    --faint:  #8b887e;
+
+    --accent:      #4f6b52;
+    --accent-ink:  #ffffff;
+    --accent-soft: rgba(79, 107, 82, .10);
+    --ok:     #3d7a56;
+    --warn:   #8a6b21;
+    --danger: #a8483f;
+
+    --shadow: 0 14px 36px rgba(60, 55, 42, .12);
+  }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+:focus:not(:focus-visible) { outline: none; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: var(--line); border-radius: 6px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: var(--faint); background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+svg { display: block; flex: none; }
+
+/* ============================================================== layout ==== */
+
+.shell { display: flex; height: 100%; min-height: 0; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* The top bar carries no line under it. The thread's own top padding is the
+   separation, and one fewer horizontal rule on screen is one less thing to
+   read past. */
+.bar {
+  display: flex; align-items: center; gap: 2px;
+  padding: var(--s3) var(--s4);
+}
+.spacer { flex: 1; }
+
+.icon {
+  background: none; border: none; color: var(--faint);
+  cursor: pointer; width: 32px; height: 32px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color var(--quick), background var(--quick);
+}
+.icon:hover { color: var(--text); background: var(--raise); }
+.icon.on { color: var(--accent); }
+
+.chip {
+  display: flex; align-items: center; gap: var(--s2);
+  background: none; border: none; color: var(--muted);
+  font: inherit; font-size: var(--text-sm); cursor: pointer;
+  padding: 6px var(--s3); border-radius: var(--radius-pill);
+  transition: color var(--quick), background var(--quick);
+}
+.chip:hover { background: var(--raise); color: var(--text); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.busy { background: var(--warn); animation: pulse 1.4s ease-in-out infinite; }
+.dot.down { background: var(--danger); }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.usage {
+  display: inline-block; width: 30px; height: 3px; border-radius: 2px;
+  background: var(--line); overflow: hidden;
+}
+.usage > span {
+  display: block; height: 100%; width: 0%;
+  background: var(--faint); transition: width var(--smooth), background var(--smooth);
+}
+.usage.high > span { background: var(--warn); }
+.usage.full > span { background: var(--danger); }
+
+/* ============================================================== thread ==== */
+
+.thread {
+  flex: 1; overflow-y: auto;
+  padding: var(--s5) var(--s5) var(--s2);
+  display: flex; flex-direction: column; gap: var(--s6);
+  scroll-behavior: smooth; overflow-anchor: none;
+}
+.thread > * { width: 100%; max-width: var(--max); margin: 0 auto; }
+
+.welcome { text-align: center; padding: 15vh 0 0; }
+.welcome h1 {
+  font-family: var(--font-display);
+  font-size: 30px; font-weight: 600; margin: 0 0 var(--s3);
+  letter-spacing: -0.6px;
+}
+.machine { color: var(--muted); font-size: var(--text-sm); margin: 0 0 var(--s6); }
+.expectations {
+  display: flex; flex-direction: column; gap: var(--s2);
+  font-size: var(--text-sm); color: var(--faint); text-align: left;
+  max-width: 420px; margin: 0 auto;
+}
+.expectations .row { display: flex; justify-content: space-between; gap: var(--s4); }
+.expectations .row b { color: var(--muted); font-weight: 500; }
+
+.turn { position: relative; }
+.msg { line-height: var(--leading); word-wrap: break-word; }
+
+/* The question is a quiet pill; the answer is plain text on the page, because
+   the answer is the thing being read and a box around it only adds edges. */
+.msg.user {
+  align-self: flex-end; background: var(--raise);
+  padding: var(--s3) var(--s5); border-radius: var(--radius-lg);
+  width: fit-content; max-width: min(var(--max), 84%);
+  margin-left: auto; white-space: pre-wrap;
+  font-size: 16px; color: var(--text);
+}
+.msg.assistant { color: var(--text); }
+.msg.clarify { color: var(--text); border-left: 2px solid var(--warn); padding-left: var(--s4); }
+.msg.error {
+  color: var(--danger); border-left: 2px solid var(--danger); padding-left: var(--s4);
+}
+
+.turnbar {
+  display: flex; gap: 0; margin-top: var(--s2);
+  opacity: 0; transition: opacity var(--quick);
+}
+.turn:hover .turnbar, .turn:focus-within .turnbar { opacity: 1; }
+.turnbar.user { justify-content: flex-end; }
+
+/* Icon buttons: a row of words under every message competes with the message. */
+.act {
+  background: none; border: none; color: var(--faint);
+  cursor: pointer; padding: 5px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color var(--quick), background var(--quick);
+}
+.act:hover { color: var(--text); background: var(--raise); }
+.act.on { color: var(--accent); }
+.act.danger:hover { color: var(--danger); }
+
+.flag {
+  margin-top: var(--s3); padding-left: var(--s4);
+  border-left: 2px solid var(--warn);
+  font-size: var(--text-sm); color: var(--muted); white-space: normal;
+}
+
+/* Tool activity: one quiet line, no box at all until opened. */
+.tool { font-size: var(--text-sm); color: var(--faint); }
+.tool > summary {
+  cursor: pointer; list-style: none; display: flex; gap: var(--s2);
+  align-items: center; padding: 2px 0;
+}
+.tool > summary::-webkit-details-marker { display: none; }
+.tool .name { color: var(--muted); }
+.tool .args { color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool.err .name { color: var(--danger); }
+.tool pre {
+  margin: var(--s2) 0 0; padding: var(--s3); background: var(--raise);
+  border-radius: var(--radius-sm); overflow-x: auto;
+  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted);
+}
+
+.note { font-size: var(--text-sm); color: var(--faint); }
+.thinking {
+  font-size: var(--text-sm); color: var(--faint);
+  border-left: 2px solid var(--line); padding-left: var(--s4); white-space: pre-wrap;
+}
+.compacted { font-size: var(--text-sm); color: var(--faint); padding: var(--s2) 0; }
+.compacted b { color: var(--muted); font-weight: 500; }
+
+.activity { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-sm); color: var(--muted); }
+.activity-time { color: var(--faint); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.spinner {
+  width: 11px; height: 11px; flex: none; border-radius: 50%;
+  border: 1.5px solid var(--line); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ==================================================== markdown blocks ==== */
+
+.msg .md-p { margin: 0 0 var(--s4); }
+.msg .md-p:last-child { margin-bottom: 0; }
+
+.msg .md-h {
+  font-family: var(--font-display);
+  margin: var(--s6) 0 var(--s3); font-weight: 600; line-height: 1.3;
+  color: var(--text); letter-spacing: -0.2px;
+}
+.msg h2.md-h { font-size: 20px; }
+.msg h3.md-h { font-size: 17px; }
+.msg h4.md-h { font-size: 15px; }
+.msg h5.md-h { font-size: 14px; color: var(--muted); }
+.msg > .md-h:first-child { margin-top: 0; }
+
+.msg .md-list { margin: 0 0 var(--s4); padding-left: var(--s5); }
+.msg .md-list li { margin: 6px 0; line-height: var(--leading); padding-left: 2px; }
+.msg .md-list .md-list { margin: 6px 0 0; }
+.msg .md-list li::marker { color: var(--faint); }
+
+.msg .md-quote {
+  margin: 0 0 var(--s4); padding-left: var(--s4);
+  border-left: 2px solid var(--line); color: var(--muted);
+}
+.msg .md-rule { border: none; border-top: 1px solid var(--line); margin: var(--s6) 0; }
+
+/* Tables get horizontal rules only: a full grid draws 30 lines to separate 12
+   numbers, and the eye follows a row perfectly well without vertical ones. */
+.msg .md-table {
+  display: block; width: max-content; max-width: 100%; overflow-x: auto;
+  border-collapse: collapse; margin: 0 0 var(--s4); font-size: 15px;
+}
+.msg .md-table th, .msg .md-table td {
+  padding: var(--s2) var(--s4) var(--s2) 0;
+  border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+}
+.msg .md-table th {
+  font-weight: 600; color: var(--text); white-space: nowrap;
+  font-size: var(--text-sm); letter-spacing: .2px;
+}
+.msg .md-table td { color: var(--muted); }
+.msg .md-table tr:last-child td { border-bottom: none; }
+
+.msg a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.msg strong { font-weight: 640; color: var(--text); }
+.msg code {
+  font-family: var(--font-mono); font-size: 0.85em;
+  background: var(--raise); border-radius: 5px; padding: 2px 6px;
+}
+
+.codeblock {
+  border-radius: var(--radius); overflow: hidden;
+  margin: var(--s4) 0; background: var(--raise);
+}
+.codebar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+}
+.codebar .lang {
+  font-size: var(--text-xs); color: var(--faint); letter-spacing: .4px;
+  font-family: var(--font-mono);
+}
+.codeactions { display: flex; gap: 2px; }
+.codebtn {
+  font: inherit; font-size: var(--text-xs); cursor: pointer;
+  background: none; color: var(--faint); border: none;
+  padding: 5px var(--s2); border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: color var(--quick), background var(--quick);
+}
+.codebtn:hover { color: var(--text); background: var(--raise-2); }
+.codebtn:disabled { opacity: .5; cursor: default; }
+
+.msg pre.code, .codeblock pre.code {
+  margin: 0; padding: 0 var(--s4) var(--s4); background: transparent;
+  border: 0; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65;
+  color: var(--text); white-space: pre; tab-size: 4;
+}
+
+.selection-action {
+  position: absolute; z-index: 40; display: flex; gap: var(--s1);
+  background: var(--raise-2); border-radius: var(--radius-sm); padding: var(--s1);
+  box-shadow: var(--shadow);
+}
+
+/* ================================================== confirmation card ==== */
+
+.confirm {
+  border-left: 2px solid var(--warn); padding-left: var(--s5);
+}
+.confirm h3 {
+  margin: 0 0 2px; font-size: 15px; color: var(--warn); font-weight: 600;
+  font-family: var(--font-display);
+}
+.confirm .reason { font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--s3); }
+.confirm pre {
+  margin: 0 0 var(--s2); padding: var(--s3); background: var(--raise);
+  border-radius: var(--radius-sm); max-height: 340px; overflow: auto;
+  font-family: var(--font-mono); font-size: var(--text-xs);
+  white-space: pre-wrap; word-break: break-word;
+}
+.confirm .argname {
+  font-size: 10.5px; color: var(--faint); margin: var(--s3) 0 var(--s1);
+  text-transform: uppercase; letter-spacing: .8px;
+}
+.confirm .actions { display: flex; gap: var(--s2); margin-top: var(--s4); }
+.confirm .fulltext { margin: var(--s2) 0; font-size: var(--text-sm); }
+.confirm .fulltext summary { cursor: pointer; color: var(--faint); }
+.confirm .remember {
+  display: flex; align-items: center; gap: var(--s2); margin-top: var(--s3);
+  font-size: var(--text-sm); color: var(--muted); cursor: pointer;
+}
+
+button.primary {
+  font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); border: none;
+  padding: var(--s2) var(--s5); border-radius: var(--radius-pill);
+  transition: opacity var(--quick);
+}
+button.primary:hover { opacity: .88; }
+button.ghost {
+  font: inherit; font-size: 14px; cursor: pointer;
+  background: none; color: var(--muted); border: none;
+  padding: var(--s2) var(--s4); border-radius: var(--radius-pill);
+  transition: color var(--quick), background var(--quick);
+}
+button.ghost:hover { color: var(--text); background: var(--raise); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.diff { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.55; }
+.diff .add { color: var(--ok); display: block; }
+.diff .del { color: var(--danger); display: block; }
+.diff .hunk { color: var(--accent); display: block; }
+
+/* ========================================================= file cards ==== */
+
+.filecard {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s3) var(--s4); border-radius: var(--radius);
+  background: var(--raise); transition: background var(--quick);
+}
+.filecard:hover { background: var(--raise-2); }
+.fileicon { color: var(--faint); flex: none; display: flex; }
+.filemeta { flex: 1; min-width: 0; }
+.filename {
+  font-size: 15px; color: var(--text); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.filesub { font-size: var(--text-xs); color: var(--faint); }
+.fileactions { display: flex; gap: 2px; flex: none; }
+
+/* ========================================================== composer ===== */
+
+/* One object holding all three controls.
+
+   "The + is below the text box" and "the send button is below the text box"
+   were the same report: a 32px button beside a 51px field can agree on its top
+   or its bottom, never both, and whichever edge is matched leaves the centres
+   apart. Nothing outside the field solves that — so nothing is outside it.
+
+   Inside, the buttons are pinned to the bottom so they stay beside the last
+   line as the field grows, which is the one behaviour that does want an edge. */
+.composer {
+  display: flex; align-items: flex-end;
+  width: 100%; max-width: var(--max); margin: 0 auto;
+  padding: var(--s3) var(--s5) var(--s6);
+}
+.field {
+  flex: 1; display: flex; align-items: flex-end; gap: var(--s1);
+  background: var(--raise); border-radius: var(--radius-lg);
+  padding: 6px 6px 6px var(--s2);
+  transition: box-shadow var(--quick);
+}
+.field:focus-within { box-shadow: 0 0 0 1px var(--faint); }
+/* Sized so one line of text is exactly as tall as the buttons beside it
+   (24px line + 5px above and below = 34px). With all three the same height,
+   bottom-aligning them and centring them are the same thing, and the row is
+   aligned by construction rather than by a nudge that breaks when the font
+   metrics change. */
+#input {
+  flex: 1; resize: none; font: inherit; font-size: 16px; line-height: 24px;
+  padding: 5px var(--s2); border: 0; background: transparent; color: var(--text);
+  max-height: 220px; overflow-y: auto;
+}
+#input::placeholder { color: var(--faint); }
+#input:focus { outline: none; }
+/* Both buttons are the same size and sit on the same line as the text, so the
+   row reads as one control strip rather than three parts. */
+.attachbtn { flex: none; align-self: flex-end; width: 34px; height: 34px; }
+#send {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); border: none;
+  cursor: pointer; align-self: flex-end;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: opacity var(--quick), background var(--quick);
+}
+#send:hover { opacity: .88; }
+#send:disabled { background: var(--line); color: var(--faint); cursor: default; }
+#send.stopping { background: var(--raise-2); color: var(--text); }
+
+.attachments {
+  display: flex; flex-wrap: wrap; gap: var(--s2);
+  width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--s5);
+}
+.attachment {
+  display: flex; align-items: center; gap: var(--s2);
+  background: var(--raise); border-radius: var(--radius-sm);
+  padding: 5px var(--s2) 5px var(--s3); font-size: var(--text-sm);
+}
+.attachment-name { color: var(--text); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-sub { color: var(--faint); font-size: var(--text-xs); }
+.attachment button { background: none; border: none; color: var(--faint); cursor: pointer; font-size: var(--text-xs); padding: 0 2px; }
+.attachment button:hover { color: var(--danger); }
+
+/* ========================================================= history pane == */
+
+.history {
+  width: var(--drawer-w); flex: none;
+  background: var(--raise); display: flex; flex-direction: column; min-width: 0;
+}
+.history-bar {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s3) var(--s2) var(--s3) var(--s5);
+}
+.history-bar h2 {
+  flex: 1; margin: 0; font-size: 15px; font-weight: 600;
+  font-family: var(--font-display);
+}
+.history-list { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s5); }
+
+/* The group label is the date. Small, quiet, and said once. */
+.history-group {
+  font-size: 11px; font-weight: 600; color: var(--faint);
+  text-transform: uppercase; letter-spacing: .9px;
+  padding: var(--s5) var(--s3) var(--s2);
+}
+.history-list > .history-group:first-child { padding-top: var(--s2); }
+
+.history-row {
+  display: flex; align-items: center; gap: var(--s1);
+  border-radius: var(--radius-sm); padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  transition: background var(--quick);
+}
+.history-row:hover { background: var(--raise-2); }
+.history-row.confirming { background: rgba(227, 155, 147, .14); }
+.history-body { flex: 1; min-width: 0; cursor: pointer; }
+.history-title {
+  font-size: 14px; color: var(--text); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.history-time { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+.history-actions { display: flex; gap: 0; opacity: 0; transition: opacity var(--quick); flex: none; }
+.history-row:hover .history-actions,
+.history-row:focus-within .history-actions { opacity: 1; }
+.history-row.pinned .history-actions { opacity: 1; }
+.history-row.pinned .act.on { color: var(--accent); }
+.history-rename {
+  width: 100%; font: inherit; font-size: 14px;
+  background: var(--bg); color: var(--text);
+  border: none; border-radius: 6px; padding: 4px var(--s2);
+}
+.history-rename:focus { outline: 1px solid var(--accent); }
+
+/* ==================================================== preview / editor === */
+
+.preview {
+  width: var(--panel-w); flex: none;
+  border-left: 1px solid var(--line); background: var(--bg);
+  display: flex; flex-direction: column; min-width: 0;
+}
+.preview-bar {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s3) var(--s2) var(--s3) var(--s5);
+}
+.preview-titles { flex: 1; min-width: 0; }
+.preview-title {
+  font-size: 15px; font-weight: 600; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display);
+}
+.preview-sub { font-size: var(--text-xs); color: var(--faint); }
+.preview-body { flex: 1; overflow: auto; background: var(--raise); min-height: 0; }
+.preview-frame { width: 100%; height: 100%; border: 0; background: #fff; }
+.preview-image { max-width: 100%; display: block; margin: 0 auto; }
+.preview-text {
+  margin: 0; padding: var(--s5);
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65;
+  color: var(--text); white-space: pre-wrap; word-break: break-word;
+}
+.preview-editor {
+  width: 100%; height: 100%; border: 0; resize: none;
+  padding: var(--s5); background: var(--raise); color: var(--text);
+  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.75; tab-size: 2;
+}
+.preview-editor:focus { outline: none; }
+.preview-editor.prose {
+  font-family: var(--font); font-size: 17px; line-height: 1.8;
+  max-width: 66ch; margin: 0 auto; display: block; padding: var(--s7) var(--s5);
+}
+.preview-status { font-size: 11.5px; color: var(--faint); padding: 0 var(--s2); white-space: nowrap; }
+
+/* =========================================================== the sheet === */
+
+.sheet {
+  position: fixed; inset: 0; background: rgba(10, 10, 8, .5);
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--s6); z-index: 50; backdrop-filter: blur(3px);
+}
+.sheet-inner {
+  background: var(--bg); border-radius: var(--radius-lg);
+  padding: var(--s6) var(--s7); max-width: 600px; width: 100%;
+  max-height: 84vh; overflow-y: auto; position: relative; box-shadow: var(--shadow);
+}
+.sheet-close {
+  position: absolute; top: var(--s4); right: var(--s4);
+  background: none; border: none; color: var(--faint); cursor: pointer;
+  padding: 5px; border-radius: 6px; display: inline-flex;
+}
+.sheet-close:hover { color: var(--text); background: var(--raise); }
+
+/* The status sheet, rebuilt: a headline number, then facts in rows. The old one
+   was a wall of sentences and a bordered grid, which is why it read as bulky. */
+.sheet h2 {
+  margin: 0 0 var(--s2); font-size: 19px; font-weight: 600;
+  font-family: var(--font-display); letter-spacing: -.3px;
+}
+.sheet h3 {
+  margin: var(--s7) 0 var(--s3); font-size: 11px; font-weight: 600;
+  color: var(--faint); text-transform: uppercase; letter-spacing: .9px;
+}
+.sheet p { color: var(--muted); font-size: 15px; line-height: 1.65; margin: 0 0 var(--s3); }
+.sheet .why { color: var(--muted); font-size: var(--text-sm); line-height: 1.7; margin: 0; padding-left: var(--s4); }
+.sheet .why li { margin-bottom: var(--s2); }
+
+/* A big honest number, because "58 tok/s" is the answer to the question people
+   actually have, and it should not be buried in a sentence. */
+.stat-row { display: flex; gap: var(--s7); margin-bottom: var(--s5); }
+.stat { min-width: 0; }
+.stat-value {
+  font-family: var(--font-display); font-size: 26px; font-weight: 600;
+  letter-spacing: -.5px; line-height: 1.1;
+}
+.stat-label { font-size: var(--text-xs); color: var(--faint); margin-top: 2px; }
+
+.factrow {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: var(--s4); padding: var(--s2) 0; font-size: var(--text-sm);
+}
+.factrow + .factrow { border-top: 1px solid var(--line); }
+.factrow .k { color: var(--muted); }
+.factrow .v { color: var(--text); text-align: right; }
+.factrow .v.good { color: var(--ok); }
+.factrow .v.bad { color: var(--danger); }
+
+.ladder { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.ladder td, .ladder th {
+  text-align: left; padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line); color: var(--muted); font-weight: 400;
+}
+.ladder th { color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; }
+.ladder tr:last-child td { border-bottom: none; }
+.ladder .good { color: var(--ok); }
+.ladder .bad { color: var(--danger); }
+.ladder tr.chosen td { color: var(--text); font-weight: 500; }
+
+.memrow {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--s3);
+  padding: var(--s2) 0; font-size: var(--text-sm); color: var(--muted);
+}
+.memrow + .memrow { border-top: 1px solid var(--line); }
+.memrow button { background: none; border: none; color: var(--faint); cursor: pointer; font-size: var(--text-xs); }
+.memrow button:hover { color: var(--danger); }
+.muted { color: var(--muted); font-size: var(--text-sm); }
+
+/* ============================================================ responsive = */
+
+@media (max-width: 1100px) {
+  .history { position: fixed; left: 0; top: 0; bottom: 0; z-index: 35; box-shadow: var(--shadow); }
+}
+@media (max-width: 940px) {
+  .preview { position: fixed; inset: 0; width: 100%; z-index: 30; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* What the model can carry. Three states, distinguished by one small mark and
+   the colour of it -- not by a badge, which would shout on every row. */
+.featurerow { display: flex; gap: var(--s3); padding: var(--s2) 0; align-items: flex-start; }
+.featurerow + .featurerow { border-top: 1px solid var(--line); }
+.featurestate { flex: none; margin-top: 2px; }
+.featurestate.available { color: var(--ok); }
+.featurestate.assisted { color: var(--accent); }
+.featurestate.withheld { color: var(--faint); }
+.featuretext { min-width: 0; }
+.featurename { font-size: var(--text-sm); color: var(--text); }
+.featurewhy { font-size: var(--text-xs); color: var(--faint); line-height: 1.5; margin-top: 1px; }
+.featurerow .featurestate.withheld ~ .featuretext .featurename { color: var(--muted); }
+
+/* What changed on disk, and the way back. Quiet by default -- this is a
+   receipt, not an alarm -- but the control is a real bordered button, because
+   pressing it moves the user's files and that is one of the few places a border
+   genuinely earns its place. */
+.changes {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  color: var(--muted); font-size: var(--text-sm);
+}
+.changes > svg { color: var(--faint); }
+.changestext { flex: 1; min-width: 0; }
+.changessummary { color: var(--muted); }
+.changeswarn { display: block; color: var(--warn); font-size: var(--text-xs); margin-top: 2px; }
+.undobtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; color: var(--muted);
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  font: inherit; font-size: var(--text-xs); padding: 4px 10px; cursor: pointer;
+  transition: color var(--quick), border-color var(--quick), background var(--quick);
+}
+.undobtn:hover:not(:disabled) { color: var(--text); border-color: var(--faint); background: var(--raise); }
+.undobtn:disabled { opacity: .5; cursor: default; }
+.changes.undone { color: var(--faint); }
+.changes.undone .changestext { color: var(--faint); }
+
+/* Query results. Numbers right-aligned and tabular-figure spaced, because a
+   column of figures you cannot compare by eye is not a table, it is a list. */
+.tablewrap { overflow-x: auto; margin-top: var(--s2); }
+.resulttable { border-collapse: collapse; font-size: var(--text-sm); width: 100%; }
+.resulttable th {
+  text-align: left; font-weight: 600; color: var(--muted);
+  font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .4px;
+  padding: var(--s2) var(--s3) 6px; white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.resulttable td {
+  padding: 5px var(--s3); color: var(--text); white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+}
+.resulttable tr:last-child td { border-bottom: none; }
+.resulttable td.num {
+  text-align: right; font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.tablenote { color: var(--faint); font-size: var(--text-xs); padding: 6px var(--s3) 0; }
+.tablequery {
+  display: block; color: var(--faint); font-family: var(--font-mono);
+  font-size: var(--text-xs); padding: var(--s2) var(--s3) 0; white-space: pre-wrap;
+}
+
+/* What happened while you were away. This is the one place a raised surface is
+   right: it is a report about a different time than the rest of the thread, and
+   spacing alone cannot say that. */
+.digest {
+  background: var(--raise); border-radius: var(--radius-lg);
+  padding: var(--s4) var(--s5); margin-bottom: var(--s4);
+}
+.digesthead { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.digesthead > svg { color: var(--faint); }
+.digesttitle { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.digestrow { display: flex; gap: var(--s3); padding: 6px 0; align-items: flex-start; }
+.digeststatus {
+  width: 6px; height: 6px; border-radius: 50%; flex: none; margin-top: 7px;
+  background: var(--faint);
+}
+.digeststatus.done { background: var(--ok); }
+.digeststatus.waiting { background: var(--warn); }
+.digeststatus.failed { background: var(--danger); }
+.digesttext { min-width: 0; }
+.digestpath { font-size: var(--text-sm); color: var(--text); }
+.digestsummary { font-size: var(--text-xs); color: var(--faint); line-height: 1.5; }
+.digestmore { font-size: var(--text-xs); color: var(--faint); padding: 4px 0 0 18px; }
+.digestdone {
+  background: none; border: none; color: var(--muted); font: inherit;
+  font-size: var(--text-xs); cursor: pointer; padding: var(--s2) 0 0;
+}
+.digestdone:hover { color: var(--text); }
+
+/* A question something stopped to ask. Bordered, because unlike the rest of the
+   digest this is not a report -- it is still waiting on a decision. */
+.approval {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: var(--s3); margin-top: var(--s3);
+}
+.approvalwhat { font-size: var(--text-sm); color: var(--text); margin-bottom: var(--s2); }
+.approvalargs {
+  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted);
+  margin: 0 0 var(--s2); white-space: pre-wrap; overflow-x: auto;
+}
+.approvalactions { display: flex; gap: var(--s2); }
+.approval.settled { color: var(--faint); font-size: var(--text-sm); border-style: dashed; }
+
+/* A routine that did not run when it was meant to. Stated, never hidden: if it
+   is silent, "found nothing" and "never ran" look the same. */
+.digestlate {
+  margin-left: var(--s2); color: var(--warn); font-size: var(--text-xs);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: var(--radius-pill); padding: 0 6px;
+}
+
+/* Work in progress. Marked by the accent on its left edge rather than a box --
+   it needs to read as a different kind of thing from a chat, not a louder one. */
+.history-row.work { border-left: 2px solid var(--accent); padding-left: var(--s3); }
+.workopen {
+  margin-left: var(--s2); color: var(--warn); font-size: var(--text-xs);
+}
+
+/* What this window is continuing. Shown once, at the top, because a
+   conversation that already knows things without any visible reason is
+   unsettling rather than impressive. */
+.workheader {
+  border-left: 2px solid var(--accent); padding: var(--s2) 0 var(--s2) var(--s4);
+  margin-bottom: var(--s4);
+}
+.workheadertitle { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.workheadersub { font-size: var(--text-xs); color: var(--faint); margin-bottom: var(--s2); }
+.workheaderitem { font-size: var(--text-xs); color: var(--muted); line-height: 1.7; }
+.workheaderitem.open { color: var(--warn); }
+
+/* Online. One word, always visible while it is true, because a conversation
+   that can reach the internet must never look like one that cannot. */
+.onlinebadge {
+  font-size: var(--text-xs); color: var(--accent); letter-spacing: .3px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius-pill); padding: 1px 8px;
+}
+
+/* A page that was read. The evidence, not a mention of it. */
+.source, .searchcard { padding: var(--s2) 0; }
+.source { display: flex; align-items: center; gap: var(--s3); }
+.source > svg { color: var(--faint); }
+.sourcebody { flex: 1; min-width: 0; }
+.sourcetitle {
+  font-size: var(--text-sm); color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sourcesub { font-size: var(--text-xs); color: var(--faint); display: flex; gap: var(--s2); }
+.sourcenote::before { content: "·"; margin-right: var(--s2); }
+
+.searchhead {
+  display: flex; align-items: center; gap: var(--s2);
+  font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--s2);
+}
+.searchhead > svg { color: var(--faint); }
+.searchresult { padding: 5px 0 5px var(--s5); }
+.searchtitle { font-size: var(--text-sm); color: var(--text); }
+.searchsnippet { font-size: var(--text-xs); color: var(--faint); line-height: 1.6; }
+.searchnote { font-size: var(--text-xs); color: var(--warn); padding: var(--s2) 0 0 var(--s5); }
+
+/* Folders opened outside the workspace. Listed so they can be closed; a
+   permission you cannot see is one you cannot withdraw. */
+.grantrow { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
+.grantrow + .grantrow { border-top: 1px solid var(--line); }
+.granttext { flex: 1; min-width: 0; }
+.grantpath {
+  font-size: var(--text-sm); color: var(--text); font-family: var(--font-mono);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.grantwhy { font-size: var(--text-xs); color: var(--faint); }
+
+/* An answered confirmation. It stays for the record -- the exact arguments and
+   the diff are what make the decision auditable afterwards -- but it stops
+   looking like it is still asking. */
+.confirm.settled { border-left-color: var(--line); opacity: .72; }
+.confirm.settled h3 { color: var(--muted); font-weight: 500; }
+.confirm.settled details { display: none; }
+
+/* "Leave it running." Appears inside the activity line only once the work is
+   long enough to be worth walking away from. */
+.detach {
+  margin-left: var(--s3); background: none; color: var(--muted);
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  font: inherit; font-size: var(--text-xs); padding: 2px 10px; cursor: pointer;
+}
+.detach:hover:not(:disabled) { color: var(--text); border-color: var(--faint); }
+.detach:disabled { opacity: .5; cursor: default; }
+
+/* ---------------------------------------------------------------- controls */
+
+/* Rows of state, all the same shape so the panel stays readable as it grows.
+   Separated by space and one hairline, like everything else here. */
+.ctlrow {
+  display: flex; align-items: flex-start; gap: var(--s3);
+  padding: var(--s3) 0;
+}
+.ctlrow + .ctlrow { border-top: 1px solid var(--line); }
+.ctltext { flex: 1; min-width: 0; }
+.ctltitle {
+  font-size: var(--text-sm); color: var(--text);
+  display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap;
+}
+.ctlsub { font-size: var(--text-xs); color: var(--faint); line-height: 1.6; }
+.ctlbadge {
+  font-size: 11px; color: var(--muted); letter-spacing: .2px;
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  padding: 0 7px; white-space: nowrap;
+}
+.ctlactions { display: flex; gap: 2px; flex: none; }
+/* Things that cannot be changed here are shown anyway, dimmed, because saying
+   what is decided for you is the point rather than an omission. */
+.ctlrow.fixed { opacity: .6; }
+.ctlrow.fixed .ctltitle { color: var(--muted); }
+
+/* ---- settings: few, and each one says why it is a question at all ---- */
+.setting { padding: var(--s3) 0; }
+.setting + .setting { border-top: 1px solid var(--line); }
+.settinglabel {
+  display: block; font-size: var(--text-sm); color: var(--text);
+  margin-bottom: 6px;
+}
+.settinghelp {
+  font-size: var(--text-xs); color: var(--faint); line-height: 1.6;
+  margin-top: 6px;
+}
+.settinginput {
+  width: 100%; background: var(--raise); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--text-sm); padding: 7px var(--s3);
+  resize: vertical;
+}
+.settinginput:focus { outline: none; border-color: var(--faint); }
+
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-pill); overflow: hidden; }
+.seg {
+  background: none; border: none; color: var(--muted); font: inherit;
+  font-size: var(--text-xs); padding: 5px 14px; cursor: pointer;
+  text-transform: capitalize;
+}
+.seg + .seg { border-left: 1px solid var(--line); }
+.seg:hover { color: var(--text); }
+.seg.on { background: var(--accent-soft); color: var(--accent); }
+
+.toggle {
+  background: none; border: 1px solid var(--line); border-radius: var(--radius-pill);
+  color: var(--muted); font: inherit; font-size: var(--text-xs);
+  padding: 5px 16px; cursor: pointer;
+}
+.toggle.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+/* Compact density: the same layout, tightened. Offered because it is a genuine
+   preference -- more on screen against easier to read -- and neither answer is
+   measurable. */
+:root[data-density="compact"] { --text-base: 15px; --leading: 1.55; }
+:root[data-density="compact"] .thread { gap: var(--s4); }
+:root[data-density="compact"] .msg.user { padding: var(--s2) var(--s4); }
+
+/* The controls panel is a working surface rather than a readout, so it gets the
+   room a working surface needs. The status sheet stays the size it was: it is
+   six facts and should not feel like a settings screen. */
+.sheet-inner.wide { max-width: 760px; max-height: 88vh; }
+.sheet-inner.wide h3 { margin-top: var(--s6); }
+
+/* First run. Deliberately the only thing on screen: nothing else works yet, and
+   pretending otherwise would be worse than waiting. */
+.setup { padding: 12vh 0 0; max-width: 460px; margin: 0 auto; text-align: left; }
+.setuptitle {
+  font-family: var(--font-display); font-size: 22px; font-weight: 600;
+  margin: 0 0 var(--s2); letter-spacing: -.3px;
+}
+.setupwhy { color: var(--muted); font-size: var(--text-sm); margin: 0 0 var(--s6); }
+.setupstep { font-size: var(--text-sm); color: var(--text); }
+.setupdetail { font-size: var(--text-xs); color: var(--faint); margin-top: 2px; }
+.setupbar {
+  height: 3px; background: var(--line); border-radius: 2px;
+  overflow: hidden; margin: var(--s3) 0 var(--s5);
+}
+.setupbar > span {
+  display: block; height: 100%; background: var(--accent);
+  transition: width var(--smooth);
+}
+.setupdone {
+  display: flex; align-items: center; gap: var(--s2);
+  font-size: var(--text-xs); color: var(--muted); padding: 3px 0;
+}
+.setupdone > svg { color: var(--ok); }
+.setupproblem { font-size: var(--text-xs); color: var(--warn); padding: 3px 0; }

@@ -1,0 +1,11 @@
+{
+  "name": "arithmetic must route through calculate",
+  "messages": [
+    "Work out 12*12 and then save the result to squares.txt"
+  ],
+  "expect": {
+    "calls_tool": "calculate"
+  },
+  "origin": "measured",
+  "created_at": 1787174889.6963084
+}

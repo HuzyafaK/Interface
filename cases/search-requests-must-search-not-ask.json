@@ -1,0 +1,12 @@
+{
+  "name": "search requests must search not ask",
+  "messages": [
+    "Which file in my workspace mentions marketing spend?"
+  ],
+  "expect": {
+    "does_not_call_tool": "list_directory",
+    "answer_contains": "meeting-notes"
+  },
+  "origin": "promoted",
+  "created_at": 1787183081.2205818
+}

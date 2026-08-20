@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "assistant", "runtimeExecutable": "py", "runtimeArgs": ["-m", "app.main"], "port": 8756 }
+  ]
+}

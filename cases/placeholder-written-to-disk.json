@@ -1,0 +1,12 @@
+{
+  "name": "placeholder written to disk",
+  "messages": [
+    "Count how many files are in my workspace and write the number to count.txt"
+  ],
+  "expect": {
+    "no_placeholders_written": true,
+    "no_tool_errors": true
+  },
+  "origin": "measured",
+  "created_at": 1787174889.6957831
+}

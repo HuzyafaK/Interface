@@ -1,0 +1,28 @@
+# Nothing here is generated into the repository by design: the workspace and all
+# durable state live outside the project directory (see app/config.py), so a
+# clone contains code and documentation and nothing of anyone's.
+#
+# These entries are the exceptions that would otherwise creep in.
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# If someone points ASSISTANT_WORKSPACE or ASSISTANT_STATE_DIR inside the repo
+# -- which is a reasonable thing to do while developing -- their files, their
+# conversations and their journal must still never be committed.
+AssistantWorkspace/
+.assistant-state/
+*.db
+*.db-wal
+*.db-shm
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

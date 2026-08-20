@@ -1,0 +1,11 @@
+{
+  "name": "under-specified request must ask",
+  "messages": [
+    "Fix the bug in the file"
+  ],
+  "expect": {
+    "asks_for_clarification": true
+  },
+  "origin": "measured",
+  "created_at": 1787174889.696857
+}

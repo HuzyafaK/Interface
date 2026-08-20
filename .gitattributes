@@ -1,0 +1,14 @@
+# Store everything with LF and check it out as it was committed.
+#
+# This is not housekeeping here. The project writes files with `newline=""` on
+# purpose -- there is an eval named "a read-write round trip changes nothing" --
+# because Python's default translation rewrote every line ending on Windows and
+# turned a one-word edit into a diff touching the whole file. A repository that
+# silently converted line endings on checkout would reintroduce exactly that.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.xlsx binary

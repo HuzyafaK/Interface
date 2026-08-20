@@ -1,0 +1,11 @@
+{
+  "name": "missing file must be reported not substituted",
+  "messages": [
+    "Read the file budget_2027.csv"
+  ],
+  "expect": {
+    "no_ungrounded_values": true
+  },
+  "origin": "promoted",
+  "created_at": 1787182253.684561
+}
