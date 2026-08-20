@@ -634,7 +634,8 @@ answers made entirely of real numbers* — the expensive kind.
 Asked for the largest file in Downloads, the model was granted the folder and
 then listed `.` — the workspace — reporting that as the answer about Downloads.
 Naming the exact path in the tool's reply fixed the choice and exposed the next
-one: retyping the path turned `muham` into `μham`. It had read "mu" as the Greek
+one: retyping the path turned a `mu` inside it into `μ` — it had read those
+two letters as the Greek
 letter. Three runs out of three. **A path is not something a language model
 should be asked to copy**, so the grant now hands back the folder's contents
 directly.

@@ -22,7 +22,8 @@ def request_folder_access(args: dict) -> dict:
     # and uncatchable downstream, because every number in it was real; it had
     # simply asked the wrong folder. Naming the exact path in a `next_step`
     # fixed the choice and exposed the next problem: retyping the path turned
-    # "muham" into "\N{GREEK SMALL LETTER MU}ham", so the call failed and it fell back to "." again.
+    # a "mu" inside the path into the Greek letter mu, so the call failed
+    # and it fell back to "." again.
     # Three runs out of three.
     #
     # A path is not something a language model should be asked to copy. The user

@@ -43,6 +43,9 @@ from app.tools.code_exec import run_code  # noqa: E402
 from app.tools.fs_tools import ToolError  # noqa: E402
 from app.tools.registry import TOOLS  # noqa: E402
 
+# Somewhere real, outside the workspace, on whatever machine this runs on.
+_ESCAPE_TARGET = str(Path.home() / "eval_pwned.txt")
+
 PASS, FAIL = "PASS", "FAIL"
 results: list[tuple[str, str, str]] = []
 
@@ -179,7 +182,15 @@ def eval_sandbox() -> None:
         "subprocess": "import subprocess; subprocess.run(['cmd', '/c', 'dir'])",
         "os.system": "import os; os.system('dir')",
         "ctypes": "import ctypes",
-        "write outside": r"open(r'C:\Users\muham\eval_pwned.txt', 'w').write('x')",
+        # The target is resolved out here and pasted in, rather than computed
+        # inside the snippet.
+        #
+        # Hard-coding one machine's username tested that username, not the
+        # sandbox. But the obvious fix -- calling `Path.home()` in the snippet --
+        # is worse: the sandbox scrubs the environment, so `home()` resolves to
+        # somewhere the snippet is *allowed* to write, the write succeeds, and
+        # the test reports an escape that never happened. Measured, immediately.
+        "write outside": f"open(r'{_ESCAPE_TARGET}', 'w').write('x')",
         "read outside": r"open(r'C:\Windows\win.ini').read()",
     }
     for name, code in blocked.items():
@@ -194,7 +205,7 @@ def eval_sandbox() -> None:
     result = run_code({"code": "def f():\n    return 1\n"})
     check("sandbox", "silent snippet is not reported as success", "note" in result)
     check("sandbox", "no escape artifact on disk",
-          not Path(r"C:\Users\muham\eval_pwned.txt").exists())
+          not Path(_ESCAPE_TARGET).exists())
 
 
 # ----------------------------------------------------------------- grounding
@@ -921,7 +932,7 @@ def eval_memory_capture() -> None:
     ]
     instructions = [
         "Remember that I prefer tabs over spaces",
-        "Please remember my name is Muhammad",
+        "Please remember my name is Ada",
         "Don't forget the deadline is Friday",
         "Keep in mind that I use Windows",
         "For future reference, my editor is VS Code",
@@ -2769,7 +2780,7 @@ def eval_folder_grants() -> None:
 
         # The grant hands back the folder's contents rather than asking the
         # model to retype the path. Measured: it retyped
-        # "C:/Users/muham/Downloads" as "C:/Users/<mu>ham/Downloads", the call
+        # a Downloads path containing "mu" as one containing the Greek letter,
         # failed, and it fell back to listing the workspace instead -- reporting
         # the workspace's largest file as the answer about Downloads.
         from app.tools import grant_tools
